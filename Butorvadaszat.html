@@ -282,6 +282,31 @@ h1,p{margin:0}h1{font:600 min(9.4 * var(--u),9.35vw)/1.16 var(--serif);letter-sp
 .wide #wreath{width:min(18vh,110px);height:min(7vh,48px);margin-bottom:1vh}
 .wide.puzzle #head{grid-row:1/3;align-self:center}
 .wide.puzzle #desk{margin-top:0}
+#toolbar{display:flex;align-items:center;width:min(94%,var(--side));max-width:510px;margin:auto;gap:12px}
+#toolbar #brand{flex:1;white-space:nowrap;gap:10px}
+#toolbar #brand:before{display:none}
+#toolbar #brand:after{flex:1;width:auto}
+#restart{display:flex;justify-content:center;align-items:center;gap:.45em;position:relative;min-height:36px;font-size:clamp(13px,3.55 * var(--u),16px);font-weight:700;color:var(--text);border:1px solid #edc37987;border-radius:22px;background:#06282c85;padding:0 .9em;box-shadow:inset 0 1px #fff1,0 2px 4px #0002}
+#restart:before{content:"";position:absolute;inset:-4px}
+#restart svg{height:1.28em;width:1.28em;color:var(--gold)}
+#restart:active{background:#175456;transform:translateY(1px)}
+#restart:disabled{opacity:.55}
+#app.won #restart{display:none}
+#app.won #toolbar #brand:before{display:block;flex:1}
+#app.won #toolbar{max-width:260px}
+#app.compact #toolbar{width:95%;max-width:360px}
+#app.wide #toolbar{width:95%}
+#app.wide #toolbar #brand{font-size:clamp(9px,1.8vw,15px);letter-spacing:.14em}
+#app.wide #restart{font-size:clamp(11px,2.1vw,15px)}
+#restartDialog{margin:auto;width:min(90vw,366px);border:1px solid #d5b26e;border-radius:22px;background:linear-gradient(145deg,#145057,#072e32);color:var(--text);box-shadow:0 12px 54px #001413aa;padding:clamp(18px,5.4vw,27px);text-align:center}
+#restartDialog::backdrop{background:#011416b8;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#restartDialog h2{font:600 clamp(21px,6.3vw,26px)/1.18 var(--serif);letter-spacing:-.04em;margin:0 0 12px}
+#restartInfo{font-size:15px;line-height:1.45;color:var(--muted);text-wrap:balance}
+.choices{display:grid;grid-template-columns:1fr 1.22fr;gap:12px;margin:22px 0 4px}
+.choices button{font-size:15px;font-weight:700;min-height:46px;border-radius:12px}
+#keep{border:1px solid #abd7ca88;background:#002a2f88}
+#resetGame{color:#103335;background:linear-gradient(#ffe5a7,#ecc078);box-shadow:0 3px #a2794b}
+.choices button:active{transform:translateY(2px);box-shadow:none}
 </style>
 </head>
 <body>
@@ -316,7 +341,11 @@ h1,p{margin:0}h1{font:600 min(9.4 * var(--u),9.35vw)/1.16 var(--serif);letter-sp
 <svg class="botanical bl" viewBox="0 0 200 160"><use href="#branch"/></svg>
 <svg class="botanical br" viewBox="0 0 200 160"><use href="#branch"/></svg>
 <main id="work">
-<header id="head"><div id="brand">Bartók-napok</div>
+<header id="head"><div id="toolbar">
+<div id="brand">Bartók-napok</div>
+<button type="button" id="restart" aria-haspopup="dialog" aria-controls="restartDialog">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.8 7"/></svg>Újrakezdés</button>
+</div>
 <h1>Bútorvadászat</h1>
 <p id="intro"><span>Húzd végig az ujjad a tárgyak nevén</span><span>az első betűtől az utolsóig!</span></p></header>
 <div id="search">
@@ -332,6 +361,11 @@ h1,p{margin:0}h1{font:600 min(9.4 * var(--u),9.35vw)/1.16 var(--serif);letter-sp
 </section>
 </main><div id="particles" aria-hidden="true"></div>
 </div>
+<dialog id="restartDialog" lang="hu" aria-labelledby="restartTitle" aria-describedby="restartInfo">
+<h2 id="restartTitle">Újrakezded a játékot?</h2>
+<p id="restartInfo">Az eddigi eredményed törlődik, és újra a szókeresővel kezdesz.</p>
+<div class="choices"><button type="button" id="keep" autofocus>Mégse</button><button type="button" id="resetGame">Újrakezdem</button></div>
+</dialog>
 <script>
 'use strict';
 (()=>{
@@ -382,7 +416,7 @@ function measure(){
  const wide=w/h>1.17;
  app.classList.toggle('wide',wide);
  app.classList.toggle('compact',!wide&&h/w<1.68);
- const width=wide?Math.min(w*.463,h*.91,575):Math.min(w-8,h/(h/w<1.68?1.66:1.75),544);
+ const width=wide?Math.min(w*.463,h*.91,575):Math.min(w-8,(h-22)/(h/w<1.68?1.66:1.75),544);
  unit=width/100;
  app.style.setProperty('--side',width+'px');
  if(phase==='search'){
@@ -509,7 +543,7 @@ function arrange(){
 }
 function clearAnim(el){for(const a of el.getAnimations?.()||[])a.cancel()}
 async function transition(){
- phase='transition';await wait(520);
+ phase='transition';$('restart').disabled=true;await wait(520);
  const free=new Set(rest);
  keys.forEach((e,i)=>{
   if(free.has(i))anim(e,[{transform:'translateY(0)'},{transform:'translateY(-5px)',filter:'brightness(1.14)'}],630,180,'ease-out','forwards');
@@ -529,7 +563,7 @@ async function transition(){
   {offset:.37,transform:'translate('+(dx*.65+t)+'px,'+(dy*.65-.11*H)+'px) rotate('+(i%2?10:-10)+'deg) scale(1.14)'},
   {offset:.78,transform:'translate(0,0) scale(.96)'},{offset:.9,transform:'translateY(-6px) scale(1.04)'},{transform:'none'}],885,i*43,'cubic-bezier(.28,.11,.44,1)','backwards')
  });
- await wait(1720);phase='puzzle';rest.forEach(id=>keys[id].style.zIndex='');save()
+ await wait(1720);phase='puzzle';$('restart').disabled=false;rest.forEach(id=>keys[id].style.zIndex='');save()
 }
 function dragStart(e){
  const el=e.target.closest('.key');if(!el||!desk.contains(el))return;
@@ -594,14 +628,14 @@ function drop(cancel=false){
  if(solved())celebrate()
 }
 function finishView(){
- phase='won';$('win').hidden=false;$('rule').hidden=true;
+ phase='won';app.classList.add('won');$('win').hidden=false;$('rule').hidden=true;
  rest.forEach(id=>keys[id].classList.add('press'));
  $('intro').textContent='Megfejtetted a helyszínt!';
  head.querySelector('h1').textContent='Gratulálunk!';
  measure();save()
 }
 async function celebrate(){
- phase='celebrate';save();await wait(215);
+ phase='celebrate';$('restart').disabled=true;save();await wait(215);
  layout.forEach((p,i)=>{
   const el=keys[rest[i]];
   setTimeout(()=>{el.classList.add('press');anim(el,[{filter:'brightness(1)'},{filter:'brightness(1.8) sepia(.75)'},{filter:'none'}],460)},reduced?0:p.slot*66)
@@ -636,13 +670,27 @@ app.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('blur',abort);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)abort()});
 window.addEventListener('resize',()=>{abort();measure()});
-$('again').addEventListener('click',()=>{
- if(phase!=='won')return;
+const resetDialog=$('restartDialog');
+head.addEventListener('click',e=>{
+ if(!e.target.closest('#restart')||(phase!=='search'&&phase!=='puzzle'))return;
+ abort();
+ if(typeof resetDialog.showModal==='function')resetDialog.showModal();
+ else if(window.confirm($('restartTitle').textContent+' '+$('restartInfo').textContent))restartGame()
+});
+$('keep').addEventListener('click',()=>resetDialog.close());
+$('resetGame').addEventListener('click',()=>{
+ resetDialog.close();
+ restartGame()
+});
+$('again').addEventListener('click',()=>{if(phase==='won')restartGame()});
+function restartGame(){
+ abort();
+ app.classList.remove('won');
  try{localStorage.removeItem(storeKey)}catch{}
  phase='search';found=[];layout=[];$('particles').replaceChildren();$('win').hidden=true;$('rule').hidden=false;
  desk.hidden=true;slots.forEach(s=>s.remove());rest.forEach(i=>keys[i].remove());
  $('search').hidden=false;head.innerHTML=initial;app.classList.remove('puzzle');setup()
-});
+}
 read();setup();document.fonts.ready.then(measure)
 })();
 </script></body></html>
